@@ -14,10 +14,65 @@ GraphQL APIs return HTTP 200 even when an error occurs, hiding the error inside 
 ## Phase II: Reproduce & Plan
 
 ### Environment Setup
+Cloned the fork locally and set up the project using the following steps:
+
+```bash
+pip install uv nox
+uv sync --all-groups --all-extras --all-packages
+```
+
+No major issues during setup. All dependencies installed cleanly on macOS. Used `uv` for dependency management and `nox` for running tests across multiple Python versions (3.10 to 3.14).
 
 ### Reproduction Steps
+1. Clone the repo and set up the environment as above
+2. Create a mock HTTP response with status code 200 and an `errors` key in the body:
+```python
+mock_response.status_code = 200
+mock_response.json.return_value = {
+    "errors": [{"message": "Your token has insufficient scope for this request"}],
+    "data": None
+}
+```
+3. Call `validate_response` on a `GraphQLStream` instance with the mock response
+4. Observe that no error is raised and the error in the body is silently ignored
+
+**Expected behavior:** An exception should be raised because the response contains errors.
+
+**Actual behavior:** No exception is raised. The SDK sees HTTP 200 and ignores the `errors` key in the response body entirely.
 
 ### Solution Plan (UMPIRE)
+
+**U - Understand**
+GraphQL APIs always return HTTP 200, even on errors. The actual error is inside the response body under an `errors` key. The SDK's current `validate_response` in `RESTStream` only checks HTTP status codes, so GraphQL errors are silently ignored. `GraphQLStream` has no `validate_response` of its own.
+
+**M - Match**
+This is a method override problem. `GraphQLStream` needs its own `validate_response` that first calls the parent (to keep HTTP status checking), then additionally checks the response body for the `errors` key.
+
+**P - Plan**
+1. Add `validate_response` to `GraphQLStream` in `singer_sdk/streams/graphql.py`
+2. Call `super().validate_response(response)` first to keep existing HTTP error handling
+3. Parse the response body with `response.json()`
+4. Check if an `errors` key exists
+5. If errors exist and `data` is null, raise `FatalAPIError` with the error messages
+6. Write tests in `tests/core/test_streams.py` covering:
+   - Response with errors and no data (should raise FatalAPIError)
+   - Response with errors but data present (should not raise)
+   - Normal response with no errors (should not raise)
+
+**I - Implement**
+See Phase III.
+
+**R - Review**
+Edge cases to handle:
+- `errors` key exists but is an empty list (should not raise)
+- `errors` key exists alongside valid `data` (raise or just log -- to confirm with maintainer)
+- Response body is not valid JSON (already handled by parent)
+
+**E - Evaluate**
+The fix works if:
+- Running the reproduction script raises `FatalAPIError` after the fix
+- All 804 existing tests still pass
+- New tests covering the GraphQL error cases all pass
 
 ## Phase III: Build
 
