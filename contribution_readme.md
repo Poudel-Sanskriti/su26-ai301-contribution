@@ -21,7 +21,9 @@ pip install uv nox
 uv sync --all-groups --all-extras --all-packages
 ```
 
-No major issues during setup. All dependencies installed cleanly on macOS. Used `uv` for dependency management and `nox` for running tests across multiple Python versions (3.10 to 3.14).
+All dependencies installed cleanly on macOS. Used `uv` for dependency management and `nox` for running tests across multiple Python versions (3.10 to 3.14).
+
+One setup challenge: running the reproduction script with `python3` directly failed with `ModuleNotFoundError: No module named 'simplejson'` because dependencies are managed by `uv` and not installed globally. Fixed by running `uv run python repro_graphql_bug.py` instead, which uses the project's virtual environment.
 
 ### Reproduction Steps
 1. Clone the repo and set up the environment as above
