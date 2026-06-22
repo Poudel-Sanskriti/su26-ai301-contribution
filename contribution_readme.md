@@ -80,9 +80,29 @@ The fix works if:
 
 ### Implementation Progress
 
+Added `validate_response` to `GraphQLStream` in `singer_sdk/streams/graphql.py`.
+
+The method calls `super().validate_response(response)` first to keep all existing HTTP status-code checks, then inspects the response body for a GraphQL `errors` key. If errors are present and `data` is null, it raises `FatalAPIError`. If errors are present alongside valid data (partial success), it logs a warning instead of aborting.
+
+Key commit: `db4a9d26` -- `fix: Surface GraphQL errors from response body in GraphQLStream`
+
+**Files changed:**
+- `singer_sdk/streams/graphql.py` -- added `validate_response` override (~40 lines)
+- `tests/core/rest/test_graphql.py` -- new test file with 4 test cases
+
 ### Challenges Faced
 
+Decided how to handle partial success (errors + data both present). Raising `FatalAPIError` would abort syncs that are actually returning usable data, which is too aggressive for a base class. Settled on logging a warning so the error is visible but the sync continues. Individual taps can override if they want stricter behavior.
+
 ### Testing
+
+Wrote 4 tests in `tests/core/rest/test_graphql.py`:
+1. Errors present, no data -- raises `FatalAPIError` with the GraphQL error message
+2. Errors present alongside data -- no exception raised (partial success)
+3. No errors -- no exception raised (normal response)
+4. Partial success -- confirms a warning is logged via `caplog`
+
+All 4 new tests pass. Full core test suite (617 tests) still passes with no regressions.
 
 ## Phase IV: Submit & Iterate
 
