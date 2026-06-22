@@ -84,6 +84,8 @@ Added `validate_response` to `GraphQLStream` in `singer_sdk/streams/graphql.py`.
 
 The method calls `super().validate_response(response)` first to keep all existing HTTP status-code checks, then inspects the response body for a GraphQL `errors` key. If errors are present and `data` is null, it raises `FatalAPIError`. If errors are present alongside valid data (partial success), it logs a warning instead of aborting.
 
+**Branch:** https://github.com/Poudel-Sanskriti/meltano-sdk/tree/fix/graphql-error-handling
+
 Key commit: `db4a9d26` -- `fix: Surface GraphQL errors from response body in GraphQLStream`
 
 **Files changed:**
