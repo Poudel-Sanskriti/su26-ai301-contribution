@@ -110,8 +110,34 @@ All 4 new tests pass. Full core test suite (617 tests) still passes with no regr
 
 ### Pull Request
 
+**PR Link:** https://github.com/meltano/sdk/pull/3684
+
+**Status:** Awaiting review
+
+**Summary:** Added a `validate_response` override to `GraphQLStream` so GraphQL
+errors returned inside an HTTP 200 response body (under the `errors` key) are no
+longer silently ignored. If errors are present and `data` is null it raises
+`FatalAPIError`; if errors appear alongside valid `data` (partial success) it
+logs a warning so the sync continues. Includes 4 new tests in
+`tests/core/rest/test_graphql.py`. Closes #1421.
+
+**Acceptance criteria:**
+- [x] Tests added for new/changed behavior
+- [x] All tests passing (4 new tests pass; full core suite green)
+- [x] Follows project style guide (ruff check and format clean)
+- [x] No breaking changes introduced
+
 ### Maintainer Feedback Log
 
+- Jun 28: Opened PR #3684 against `meltano/sdk` main and posted a comment
+  tagging @edgarrmondragon to request a review. Awaiting response.
+
 ### Learnings & Reflections
+
+Biggest lesson: the fix itself was small, but reading the existing `RESTStream`
+validation and the project's exception hierarchy was what made the change
+correct. Calling `super().validate_response()` first preserved all existing HTTP
+checks, and distinguishing total failure from partial success kept the base
+class from being too aggressive for taps that still return usable data.
 
 ## AI Usage Log
