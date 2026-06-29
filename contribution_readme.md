@@ -141,3 +141,18 @@ checks, and distinguishing total failure from partial success kept the base
 class from being too aggressive for taps that still return usable data.
 
 ## AI Usage Log
+
+Used Claude at two points: a repro script and a first draft of the fix. Wrote
+the tests, made the design decisions, and verified everything myself.
+
+```
+# Task: Reproducing the bug
+# Prompt: "Sketch a script that mocks a GraphQL 200 response with an errors key."
+# Verification: Ran it; confirmed no error raised before the fix, matching the issue.
+```
+
+```
+# Task: Drafting the validate_response fix
+# Prompt: "Draft a validate_response override that calls super first and raises FatalAPIError when errors are present and data is null."
+# Verification: Reviewed the logic, decided to warn (not raise) on partial success myself, then ran the tests and full suite to confirm no regressions.
+```
